@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CloudFlow — 智能云服务平台</title>
+<style>
+/* ===== Reset ===== */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --blue-600:#2563EB;--blue-700:#1D4ED8;--blue-500:#3B82F6;--blue-50:#EFF6FF;--blue-100:#DBEAFE;
+  --slate-50:#F8FAFC;--slate-100:#F1F5F9;--slate-200:#E2E8F0;--slate-300:#CBD5E1;
+  --slate-400:#94A3B8;--slate-500:#64748B;--slate-600:#475569;--slate-700:#334155;
+  --slate-800:#1E293B;--slate-900:#0F172A;
+  --white:#fff;--radius:14px;--ease:.3s cubic-bezier(.4,0,.2,1);
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  color:var(--slate-700);background:var(--white);line-height:1.6;overflow-x:hidden;
+}
+a{text-decoration:none;color:inherit}
+button,input,textarea,select{font:inherit;border:none;outline:none}
+
+/* ===== Layout ===== */
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+.page{display:none}.page.active{display:block}
+
+/* ===== Buttons ===== */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:13px 32px;font-size:.94rem;font-weight:600;
+  border-radius:10px;cursor:pointer;transition:var(--ease);
+  white-space:nowrap;
+}
+.btn-blue{background:var(--blue-600);color:var(--white);box-shadow:0 2px 8px rgba(37,99,235,.35)}
+.btn-blue:hover{background:var(--blue-700);transform:translateY(-1px);box-shadow:0 6px 20px rgba(37,99,235,.3)}
+.btn-ghost{background:var(--white);color:var(--slate-700);border:1.5px solid var(--slate-200)}
+.btn-ghost:hover{border-color:var(--blue-500);color:var(--blue-600)}
+.btn-sm{padding:10px 22px;font-size:.88rem}
+
+/* ===== Fixed Navbar ===== */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  background:rgba(255,255,255,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(226,232,240,.5);transition:var(--ease);
+}
+.topbar.shadow{box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:1.15rem;color:var(--slate-900)}
+.logo i{
+  width:30px;height:30px;border-radius:8px;background:var(--blue-600);
+  display:flex;align-items:center;justify-content:center;
+}
+.logo i svg{width:18px;height:18px}
+.nav{display:flex;gap:6px;list-style:none}
+.nav a{
+  padding:7px 16px;font-size:.88rem;font-weight:500;color:var(--slate-500);
+  border-radius:8px;transition:var(--ease);
+}
+.nav a:hover,.nav a.on{color:var(--blue-600);background:var(--blue-50)}
+.topbar .btn-blue{padding:9px 20px;font-size:.86rem}
+.burger{display:none;background:none;cursor:pointer;padding:6px}
+.burger svg{width:24px;height:24px;stroke:var(--slate-700)}
+
+/* Mobile nav */
+.m-nav{
+  position:fixed;top:64px;left:0;right:0;bottom:0;z-index:99;
+  background:var(--white);padding:20px 24px;
+  display:flex;flex-direction:column;gap:4px;
+  transform:translateX(100%);transition:var(--ease);
+}
+.m-nav.open{transform:translateX(0)}
+.m-nav a{
+  display:block;padding:14px 16px;font-size:1rem;font-weight:500;
+  color:var(--slate-700);border-radius:10px;transition:var(--ease);
+}
+.m-nav a:hover,.m-nav a.on{background:var(--blue-50);color:var(--blue-600)}
+.m-nav .btn{margin-top:12px;justify-content:center}
+
+@media(max-width:768px){
+  .nav,.topbar>.wrap>.btn-blue{display:none}
+  .burger{display:block}
+}
+
+/* ===== Scroll Animation ===== */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .6s ease,transform .6s ease}
+.reveal.show{opacity:1;transform:translateY(0)}
+
+/* ================================================================
+   HOME — Banner
+   ================================================================ */
+.banner{
+  padding:140px 0 80px;text-align:center;position:relative;
+  background:linear-gradient(170deg,var(--slate-50) 0%,var(--white) 60%,var(--blue-50) 100%);
+  overflow:hidden;
+}
+.banner::after{
+  content:'';position:absolute;width:520px;height:520px;
+  background:radial-gradient(circle,rgba(37,99,235,.07),transparent 70%);
+  top:-80px;left:50%;transform:translateX(-50%);pointer-events:none;
+}
+.banner-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--white);border:1px solid var(--slate-200);
+  padding:5px 6px 5px 14px;border-radius:50px;font-size:.82rem;
+  color:var(--slate-600);box-shadow:0 1px 4px rgba(0,0,0,.04);
+  margin-bottom:24px;position:relative;
+}
+.banner-tag b{
+  background:var(--blue-50);color:var(--blue-600);font-weight:600;
+  padding:3px 10px;border-radius:20px;font-size:.76rem;
+}
+.banner h1{
+  font-size:clamp(2rem,5vw,3.2rem);font-weight:800;color:var(--slate-900);
+  line-height:1.18;max-width:720px;margin:0 auto 18px;letter-spacing:-.02em;
+  position:relative;
+}
+.banner h1 em{
+  font-style:normal;
+  background:linear-gradient(135deg,var(--blue-600),#6366F1);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.banner p{
+  font-size:clamp(.95rem,1.8vw,1.1rem);color:var(--slate-500);
+  max-width:520px;margin:0 auto 32px;line-height:1.7;position:relative;
+}
+.banner-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;position:relative}
+/* dashboard illustration */
+.dash-mock{
+  margin:56px auto 0;max-width:880px;
+  background:var(--white);border:1px solid var(--slate-200);
+  border-radius:16px;box-shadow:0 16px 40px rgba(15,23,42,.08);
+  padding:28px;position:relative;
+}
+.dash-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.dash-num{background:var(--slate-50);border-radius:var(--radius);padding:20px;border:1px solid var(--slate-100)}
+.dash-num small{display:block;font-size:.74rem;color:var(--slate-400);font-weight:500;margin-bottom:6px}
+.dash-num strong{font-size:1.6rem;color:var(--slate-900)}
+.dash-num span{display:block;font-size:.76rem;color:#10B981;font-weight:600;margin-top:3px}
+.dash-bars{
+  grid-column:1/-1;background:var(--slate-50);border-radius:var(--radius);
+  padding:20px;border:1px solid var(--slate-100);height:140px;
+  display:flex;align-items:flex-end;gap:7px;
+}
+.bar{
+  flex:1;border-radius:5px 5px 0 0;
+  background:linear-gradient(180deg,var(--blue-500),var(--blue-600));
+  opacity:.65;transition:var(--ease);min-height:12px;
+}
+.bar:hover{opacity:1}
+@media(max-width:600px){.dash-row{grid-template-columns:1fr}}
+
+/* ================================================================
+   HOME — 卖点 Selling Points
+   ================================================================ */
+.selling{padding:88px 0;text-align:center}
+.selling-head{margin-bottom:48px}
+.tag{
+  display:inline-block;font-size:.76rem;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--blue-600);background:var(--blue-50);
+  padding:5px 14px;border-radius:20px;margin-bottom:14px;
+}
+.selling-head h2{font-size:clamp(1.6rem,3.5vw,2.2rem);font-weight:700;color:var(--slate-900);margin-bottom:10px}
+.selling-head p{font-size:1rem;color:var(--slate-500);max-width:520px;margin:0 auto}
+.sell-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.sell-card{
+  background:var(--white);border:1px solid var(--slate-200);border-radius:var(--radius);
+  padding:30px;text-align:left;transition:var(--ease);position:relative;overflow:hidden;
+}
+.sell-card::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--blue-500),#6366F1);opacity:0;transition:var(--ease);
+}
+.sell-card:hover{border-color:var(--blue-500);box-shadow:0 8px 24px rgba(37,99,235,.1);transform:translateY(-3px)}
+.sell-card:hover::after{opacity:1}
+.sell-icon{
+  width:44px;height:44px;border-radius:11px;
+  background:var(--blue-50);color:var(--blue-600);
+  display:flex;align-items:center;justify-content:center;margin-bottom:18px;
+}
+.sell-icon svg{width:22px;height:22px}
+.sell-card h3{font-size:1.05rem;font-weight:600;color:var(--slate-900);margin-bottom:8px}
+.sell-card p{font-size:.88rem;color:var(--slate-500);line-height:1.65}
+@media(max-width:860px){.sell-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.sell-grid{grid-template-columns:1fr}}
+
+/* ================================================================
+   HOME — 产品入口 Product Entrance
+   ================================================================ */
+.prod-entry{padding:0 0 88px}
+.prod-entry .selling-head{margin-bottom:40px}
+.entry-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.entry-card{
+  background:var(--white);border:1px solid var(--slate-200);border-radius:var(--radius);
+  padding:32px;text-align:center;transition:var(--ease);
+}
+.entry-card:hover{border-color:var(--blue-500);box-shadow:0 8px 24px rgba(37,99,235,.1);transform:translateY(-3px)}
+.entry-icon{
+  width:56px;height:56px;margin:0 auto 18px;border-radius:14px;
+  background:linear-gradient(135deg,var(--blue-50),rgba(99,102,241,.08));
+  display:flex;align-items:center;justify-content:center;color:var(--blue-600);
+}
+.entry-icon svg{width:28px;height:28px}
+.entry-card h3{font-size:1.06rem;font-weight:600;color:var(--slate-900);margin-bottom:8px}
+.entry-card p{font-size:.86rem;color:var(--slate-500);line-height:1.6;margin-bottom:20px}
+@media(max-width:700px){.entry-grid{grid-template-columns:1fr}}
+
+/* ================================================================
+   HOME — CTA Banner
+   ================================================================ */
+.cta-bar{padding:0 0 100px}
+.cta-box{
+  background:linear-gradient(135deg,var(--slate-900),#1a2744);
+  border-radius:18px;padding:64px 36px;text-align:center;color:var(--white);
+  position:relative;overflow:hidden;
+}
+.cta-box::before{
+  content:'';position:absolute;width:360px;height:360px;
+  background:radial-gradient(circle,rgba(37,99,235,.2),transparent 70%);
+  top:-100px;right:-80px;
+}
+.cta-box h2{font-size:clamp(1.4rem,3vw,1.9rem);font-weight:700;margin-bottom:12px;position:relative}
+.cta-box p{color:var(--slate-300);font-size:.98rem;margin-bottom:28px;max-width:440px;margin-left:auto;margin-right:auto;position:relative}
+.cta-box .btn-blue{background:var(--white);color:var(--slate-900);box-shadow:none}
+.cta-box .btn-blue:hover{background:var(--slate-100)}
+
+/* ================================================================
+   PRODUCTS — 卡片列表
+   ================================================================ */
+.prod-hero{
+  padding:136px 0 48px;text-align:center;
+  background:linear-gradient(180deg,var(--slate-50),var(--white));
+}
+.prod-list{padding:0 0 100px}
+.prod-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.p-card{
+  background:var(--white);border:1px solid var(--slate-200);border-radius:var(--radius);
+  padding:36px 28px;display:flex;flex-direction:column;transition:var(--ease);
+}
+.p-card:hover{border-color:var(--blue-500);box-shadow:0 12px 32px rgba(37,99,235,.1);transform:translateY(-4px)}
+.p-icon{
+  width:52px;height:52px;border-radius:13px;margin-bottom:22px;
+  background:linear-gradient(135deg,var(--blue-50),rgba(99,102,241,.08));
+  display:flex;align-items:center;justify-content:center;color:var(--blue-600);
+}
+.p-icon svg{width:26px;height:26px}
+.p-card h3{font-size:1.15rem;font-weight:700;color:var(--slate-900);margin-bottom:10px}
+.p-card .desc{font-size:.9rem;color:var(--slate-500);line-height:1.7;margin-bottom:24px;flex:1}
+.p-card .btn{align-self:flex-start}
+@media(max-width:800px){.prod-cards{grid-template-columns:1fr}}
+
+/* ================================================================
+   CONTACT — 表单留资
+   ================================================================ */
+.contact-hero{
+  padding:136px 0 48px;text-align:center;
+  background:linear-gradient(180deg,var(--slate-50),var(--white));
+}
+.contact-body{padding:0 0 100px}
+.contact-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:40px;align-items:start}
+
+/* Left: info */
+.info-stack{display:flex;flex-direction:column;gap:18px}
+.info-box{
+  background:var(--white);border:1px solid var(--slate-200);border-radius:var(--radius);
+  padding:24px;display:flex;gap:14px;transition:var(--ease);
+}
+.info-box:hover{border-color:var(--blue-500);box-shadow:0 4px 16px rgba(37,99,235,.08)}
+.info-ico{
+  width:42px;height:42px;border-radius:10px;flex-shrink:0;
+  background:var(--blue-50);color:var(--blue-600);
+  display:flex;align-items:center;justify-content:center;
+}
+.info-ico svg{width:20px;height:20px}
+.info-box h4{font-size:.92rem;font-weight:600;color:var(--slate-900);margin-bottom:3px}
+.info-box p{font-size:.84rem;color:var(--slate-500);line-height:1.5}
+
+/* Right: form card */
+.form-card{
+  background:var(--white);border:1px solid var(--slate-200);border-radius:16px;
+  padding:36px;box-shadow:0 2px 12px rgba(0,0,0,.05);
+}
+.form-card h3{font-size:1.2rem;font-weight:700;color:var(--slate-900);margin-bottom:4px}
+.form-card>p{font-size:.88rem;color:var(--slate-500);margin-bottom:24px}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:.84rem;font-weight:600;color:var(--slate-700);margin-bottom:5px}
+.field input{
+  width:100%;padding:12px 14px;background:var(--slate-50);border:1.5px solid var(--slate-200);
+  border-radius:10px;font-size:.92rem;color:var(--slate-800);transition:var(--ease);
+}
+.field input:focus{border-color:var(--blue-600);background:var(--white);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.field input::placeholder{color:var(--slate-400)}
+.field .err{color:#EF4444;font-size:.78rem;margin-top:4px;display:none}
+.field.bad input{border-color:#EF4444}
+.field.bad .err{display:block}
+.form-card .btn{width:100%;justify-content:center;padding:14px;font-size:.96rem;margin-top:4px}
+
+/* Success */
+.ok-msg{display:none;text-align:center;padding:36px 16px}
+.ok-msg.show{display:block}
+.ok-msg svg{margin:0 auto 14px;color:#10B981}
+.ok-msg h4{font-size:1.15rem;font-weight:700;color:var(--slate-900);margin-bottom:6px}
+.ok-msg p{font-size:.9rem;color:var(--slate-500)}
+
+@media(max-width:768px){
+  .contact-grid{grid-template-columns:1fr}
+}
+
+/* ================================================================
+   FOOTER
+   ================================================================ */
+footer{background:var(--slate-900);color:var(--slate-400);padding:56px 0 28px}
+.ft-grid{
+  display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:36px;
+  padding-bottom:40px;border-bottom:1px solid rgba(255,255,255,.07);
+}
+.ft-brand p{font-size:.86rem;line-height:1.65;margin-top:14px;max-width:260px}
+.ft-col h4{color:var(--white);font-size:.82rem;font-weight:600;margin-bottom:14px;text-transform:uppercase;letter-spacing:.04em}
+.ft-col a{display:block;font-size:.86rem;color:var(--slate-400);padding:4px 0;transition:var(--ease)}
+.ft-col a:hover{color:var(--white)}
+.ft-bottom{display:flex;align-items:center;justify-content:space-between;padding-top:24px;font-size:.8rem}
+.ft-links{display:flex;gap:20px}
+.ft-links a:hover{color:var(--white)}
+@media(max-width:768px){
+  .ft-grid{grid-template-columns:1fr 1fr}
+  .ft-bottom{flex-direction:column;gap:10px}
+}
+
+/* scrollbar */
+::-webkit-scrollbar{width:7px}
+::-webkit-scrollbar-track{background:var(--slate-100)}
+::-webkit-scrollbar-thumb{background:var(--slate-300);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--slate-400)}
+</style>
+</head>
+<body>
+
+<!-- ==================== NAVBAR (Fixed) ==================== -->
+<header class="topbar" id="topbar">
+  <div class="wrap topbar-inner">
+    <a href="#" class="logo" onclick="go('home')">
+      <i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></i>
+      CloudFlow
+    </a>
+    <ul class="nav" id="deskNav">
+      <li><a href="#" class="on" data-p="home" onclick="go('home')">首页</a></li>
+      <li><a href="#" data-p="products" onclick="go('products')">产品</a></li>
+      <li><a href="#" data-p="contact" onclick="go('contact')">联系我们</a></li>
+    </ul>
+    <a href="#" class="btn btn-blue btn-sm" onclick="go('contact')">免费试用</a>
+    <button class="burger" onclick="toggleMenu()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+  </div>
+</header>
+<div class="m-nav" id="mNav">
+  <a href="#" class="on" data-p="home" onclick="go('home')">首页</a>
+  <a href="#" data-p="products" onclick="go('products')">产品</a>
+  <a href="#" data-p="contact" onclick="go('contact')">联系我们</a>
+  <a href="#" class="btn btn-blue" onclick="go('contact')">免费试用</a>
+</div>
+
+<!-- ==================== PAGE: HOME ==================== -->
+<div class="page active" id="page-home">
+
+  <!-- 1) Banner -->
+  <section class="banner">
+    <div class="wrap">
+      <div class="banner-tag">全新 3.0 版本发布 <b>NEW</b></div>
+      <h1>让企业云服务<br><em>更智能、更高效</em></h1>
+      <p>一站式 SaaS 云平台，覆盖数据分析、协同办公与弹性基础设施，助力企业快速增长。</p>
+      <div class="banner-btns">
+        <a href="#" class="btn btn-blue" onclick="go('contact')">
+          开始免费试用
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+        <a href="#" class="btn btn-ghost" onclick="go('contact')">预约咨询</a>
+      </div>
+      <div class="dash-mock reveal">
+        <div class="dash-row">
+          <div class="dash-num"><small>月活跃用户</small><strong>12.8K</strong><span>+23.5%</span></div>
+          <div class="dash-num"><small>API 调用量</small><strong>3.2M</strong><span>+18.2%</span></div>
+          <div class="dash-num"><small>系统可用率</small><strong>99.9%</strong><span>稳定运行</span></div>
+          <div class="dash-bars">
+            <div class="bar" style="height:30%"></div><div class="bar" style="height:48%"></div>
+            <div class="bar" style="height:42%"></div><div class="bar" style="height:64%"></div>
+            <div class="bar" style="height:55%"></div><div class="bar" style="height:72%"></div>
+            <div class="bar" style="height:60%"></div><div class="bar" style="height:82%"></div>
+            <div class="bar" style="height:75%"></div><div class="bar" style="height:90%"></div>
+            <div class="bar" style="height:86%"></div><div class="bar" style="height:100%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2) 卖点 -->
+  <section class="selling">
+    <div class="wrap">
+      <div class="selling-head">
+        <span class="tag">核心优势</span>
+        <h2>为什么选择 CloudFlow</h2>
+        <p>从数据到协作，一站式解决企业数字化全链路需求。</p>
+      </div>
+      <div class="sell-grid">
+        <div class="sell-card reveal">
+          <div class="sell-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></div>
+          <h3>实时数据看板</h3>
+          <p>可视化实时仪表盘，支持多维度自定义分析，关键指标一目了然。</p>
+        </div>
+        <div class="sell-card reveal">
+          <div class="sell-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <h3>企业级安全</h3>
+          <p>SOC2 / ISO27001 认证，端到端加密与多因素认证，全方位守护数据。</p>
+        </div>
+        <div class="sell-card reveal">
+          <div class="sell-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+          <h3>极致性能</h3>
+          <p>全球 CDN 加速，平均响应 &lt;50ms，99.99% 高可用 SLA 保障。</p>
+        </div>
+        <div class="sell-card reveal">
+          <div class="sell-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v6"/><path d="M12 17v6"/><path d="m4.22 4.22 4.24 4.24"/><path d="m15.54 15.54 4.24 4.24"/><path d="M1 12h6"/><path d="M17 12h6"/><path d="m4.22 19.78 4.24-4.24"/><path d="m15.54 8.46 4.24-4.24"/></svg></div>
+          <h3>自动化工作流</h3>
+          <p>低代码流程编排，触发器+条件分支自由组合，释放人力。</p>
+        </div>
+        <div class="sell-card reveal">
+          <div class="sell-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <h3>团队协作</h3>
+          <p>即时通讯、文档共享、任务看板三合一，打破信息孤岛。</p>
+        </div>
+        <div class="sell-card reveal">
+          <div class="sell-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
+          <h3>开放 API</h3>
+          <p>RESTful API + Webhook，轻松对接主流第三方工具与平台。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3) 产品入口 -->
+  <section class="prod-entry">
+    <div class="wrap">
+      <div class="selling-head" style="text-align:center">
+        <span class="tag">产品矩阵</span>
+        <h2>三大产品覆盖全场景</h2>
+        <p>按需选择、灵活组合，满足不同规模企业需求。</p>
+      </div>
+      <div class="entry-grid">
+        <div class="entry-card reveal">
+          <div class="entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></div>
+          <h3>CloudFlow Analytics</h3>
+          <p>智能数据分析平台，多源接入、实时可视化。</p>
+          <a href="#" class="btn btn-blue btn-sm" onclick="go('products')">了解详情</a>
+        </div>
+        <div class="entry-card reveal">
+          <div class="entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <h3>CloudFlow Workspace</h3>
+          <p>一体化协同办公，文档+项目+沟通。</p>
+          <a href="#" class="btn btn-blue btn-sm" onclick="go('products')">了解详情</a>
+        </div>
+        <div class="entry-card reveal">
+          <div class="entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg></div>
+          <h3>CloudFlow Infrastructure</h3>
+          <p>弹性云基础设施，秒级伸缩、按需计费。</p>
+          <a href="#" class="btn btn-blue btn-sm" onclick="go('products')">了解详情</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4) CTA -->
+  <section class="cta-bar">
+    <div class="wrap">
+      <div class="cta-box reveal">
+        <h2>准备好开启云端之旅了吗？</h2>
+        <p>14 天免费试用，无需信用卡。专属顾问全程支持。</p>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;position:relative">
+          <a href="#" class="btn btn-blue" onclick="go('contact')">立即试用</a>
+          <a href="#" class="btn btn-ghost" style="border-color:rgba(255,255,255,.2);color:var(--slate-300)" onclick="go('contact')">预约咨询</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ==================== PAGE: PRODUCTS ==================== -->
+<div class="page" id="page-products">
+  <section class="prod-hero">
+    <div class="wrap">
+      <span class="tag">产品中心</span>
+      <h2 class="selling-head" style="font-size:clamp(1.6rem,3.5vw,2.2rem);font-weight:700;color:var(--slate-900)">我们的产品</h2>
+      <p style="font-size:1rem;color:var(--slate-500);max-width:480px;margin:12px auto 0">三大核心产品，助力企业从数据到协作的数字化全链路升级。</p>
+    </div>
+  </section>
+  <section class="prod-list">
+    <div class="wrap">
+      <div class="prod-cards">
+        <!-- Card 1 -->
+        <div class="p-card reveal">
+          <div class="p-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></div>
+          <h3>CloudFlow Analytics</h3>
+          <p class="desc">企业级智能数据分析平台，支持 50+ 数据源一键接入，提供拖拽式报表搭建、AI 异常检测与毫秒级实时流计算，帮助管理层快速洞察业务趋势、驱动数据决策。</p>
+          <a href="#" class="btn btn-blue btn-sm" onclick="go('contact')">申请试用</a>
+        </div>
+        <!-- Card 2 -->
+        <div class="p-card reveal">
+          <div class="p-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <h3>CloudFlow Workspace</h3>
+          <p class="desc">一体化协同办公平台，集成多人实时文档编辑、敏捷看板与甘特图项目管理、视频会议及知识库，打通团队沟通壁垒，让远程协作如同面对面。</p>
+          <a href="#" class="btn btn-blue btn-sm" onclick="go('contact')">申请试用</a>
+        </div>
+        <!-- Card 3 -->
+        <div class="p-card reveal">
+          <div class="p-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg></div>
+          <h3>CloudFlow Infrastructure</h3>
+          <p class="desc">弹性可扩展的云基础设施，提供秒级弹性伸缩与按需计费、全球 12 可用区部署、自动备份容灾及 Kubernetes 原生编排，让您专注业务而非运维。</p>
+          <a href="#" class="btn btn-blue btn-sm" onclick="go('contact')">申请试用</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- Products CTA -->
+  <section class="cta-bar">
+    <div class="wrap">
+      <div class="cta-box reveal">
+        <h2>不确定哪款产品适合您？</h2>
+        <p>联系我们的解决方案顾问，获取专属推荐方案。</p>
+        <a href="#" class="btn btn-blue" onclick="go('contact')">预约咨询</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ==================== PAGE: CONTACT ==================== -->
+<div class="page" id="page-contact">
+  <section class="contact-hero">
+    <div class="wrap">
+      <span class="tag">联系我们</span>
+      <h2 style="font-size:clamp(1.6rem,3.5vw,2.2rem);font-weight:700;color:var(--slate-900)">与我们取得联系</h2>
+      <p style="font-size:1rem;color:var(--slate-500);max-width:480px;margin:12px auto 0">留下您的信息，我们将在 24 小时内安排专属顾问与您联系。</p>
+    </div>
+  </section>
+  <section class="contact-body">
+    <div class="wrap">
+      <div class="contact-grid">
+
+        <!-- Left: info -->
+        <div class="info-stack">
+          <div class="info-box reveal">
+            <div class="info-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+            <div><h4>电话</h4><p>400-888-6600<br>工作日 9:00 - 18:00</p></div>
+          </div>
+          <div class="info-box reveal">
+            <div class="info-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+            <div><h4>邮箱</h4><p>contact@cloudflow.com<br>24 小时内回复</p></div>
+          </div>
+          <div class="info-box reveal">
+            <div class="info-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+            <div><h4>地址</h4><p>北京市海淀区中关村科技园<br>创新大厦 A 座 18 层</p></div>
+          </div>
+        </div>
+
+        <!-- Right: form (姓名 + 电话 + 公司) -->
+        <div class="form-card reveal">
+          <h3>留下您的信息</h3>
+          <p>填写以下表单，专属顾问将尽快与您联系。</p>
+          <form id="cForm" onsubmit="submitForm(event)">
+            <div class="field">
+              <label>姓名 *</label>
+              <input type="text" id="f_name" placeholder="请输入您的姓名">
+              <div class="err">请输入您的姓名</div>
+            </div>
+            <div class="field">
+              <label>联系电话 *</label>
+              <input type="tel" id="f_phone" placeholder="请输入手机号码">
+              <div class="err">请输入有效的手机号码</div>
+            </div>
+            <div class="field">
+              <label>公司名称 *</label>
+              <input type="text" id="f_company" placeholder="请输入公司名称">
+              <div class="err">请输入公司名称</div>
+            </div>
+            <button type="submit" class="btn btn-blue">提交信息</button>
+          </form>
+          <div class="ok-msg" id="okMsg">
+            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <h4>提交成功</h4>
+            <p>感谢您的关注！我们的顾问将在 24 小时内与您联系。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ==================== FOOTER ==================== -->
+<footer>
+  <div class="wrap">
+    <div class="ft-grid">
+      <div class="ft-brand">
+        <a href="#" class="logo" onclick="go('home')" style="color:#fff">
+          <i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></i>
+          CloudFlow
+        </a>
+        <p>为成长型企业提供一站式智能云服务，助力数字化转型。</p>
+      </div>
+      <div class="ft-col">
+        <h4>产品</h4>
+        <a href="#" onclick="go('products')">Analytics</a>
+        <a href="#" onclick="go('products')">Workspace</a>
+        <a href="#" onclick="go('products')">Infrastructure</a>
+      </div>
+      <div class="ft-col">
+        <h4>公司</h4>
+        <a href="#">关于我们</a>
+        <a href="#">新闻动态</a>
+        <a href="#">加入我们</a>
+      </div>
+      <div class="ft-col">
+        <h4>支持</h4>
+        <a href="#">帮助中心</a>
+        <a href="#">开发者文档</a>
+        <a href="#" onclick="go('contact')">联系我们</a>
+      </div>
+    </div>
+    <div class="ft-bottom">
+      <span>&copy; 2026 CloudFlow. 保留所有权利。</span>
+      <div class="ft-links">
+        <a href="#">隐私政策</a>
+        <a href="#">服务条款</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ==================== JS ==================== -->
+<script>
+/* === Navigation === */
+function go(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.querySelectorAll('[data-p]').forEach(a=>{
+    a.classList.toggle('on',a.dataset.p===p);
+  });
+  document.getElementById('mNav').classList.remove('open');
+  window.scrollTo({top:0,behavior:'smooth'});
+  setTimeout(initReveal,120);
+}
+function toggleMenu(){document.getElementById('mNav').classList.toggle('open')}
+
+/* === Navbar shadow === */
+window.addEventListener('scroll',()=>{
+  document.getElementById('topbar').classList.toggle('shadow',scrollY>16);
+});
+
+/* === Scroll reveal === */
+function initReveal(){
+  const io=new IntersectionObserver(entries=>{
+    entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('show')});
+  },{threshold:.12,rootMargin:'0px 0px -36px 0px'});
+  document.querySelectorAll('.reveal:not(.show)').forEach(el=>io.observe(el));
+}
+initReveal();
+
+/* === Form submit (姓名 + 电话 + 公司) === */
+function submitForm(e){
+  e.preventDefault();
+  let ok=true;
+  const name=document.getElementById('f_name');
+  const phone=document.getElementById('f_phone');
+  const company=document.getElementById('f_company');
+
+  // validate
+  [{el:name,test:v=>v.length>0},
+   {el:phone,test:v=>/^1[3-9]\d{9}$/.test(v)},
+   {el:company,test:v=>v.length>0}
+  ].forEach(({el,test})=>{
+    const g=el.closest('.field');
+    if(!test(el.value.trim())){g.classList.add('bad');ok=false}
+    else g.classList.remove('bad');
+  });
+
+  if(!ok)return;
+
+  const data={
+    name:name.value.trim(),
+    phone:phone.value.trim(),
+    company:company.value.trim(),
+    time:new Date().toISOString()
+  };
+  console.log('Lead submitted:',data);
+
+  // success
+  document.getElementById('cForm').style.display='none';
+  document.getElementById('okMsg').classList.add('show');
+  setTimeout(()=>{
+    document.getElementById('cForm').reset();
+    document.getElementById('cForm').style.display='block';
+    document.getElementById('okMsg').classList.remove('show');
+  },4000);
+}
+
+// clear errors
+document.querySelectorAll('#cForm input').forEach(i=>{
+  i.addEventListener('input',()=>i.closest('.field').classList.remove('bad'));
+});
+</script>
+</body>
+</html>
